@@ -2,7 +2,7 @@
 
 A modern, responsive Single Page Application (SPA) built entirely with Vanilla JavaScript. This project consumes the [PokéAPI](https://pokeapi.co/) to display Pokémon data, offering advanced search capabilities, dynamic filtering, and a persistent team-building feature.
 
-## ✨ Features
+## Features
 
 * **Single Page Application (SPA):** Seamless navigation between the Pokédex and the Team views without page reloads using a custom hash-based router.
 * **Smart Search & Filtering:** Live search with debouncing for performance, plus dynamic type filtering.
@@ -12,14 +12,14 @@ A modern, responsive Single Page Application (SPA) built entirely with Vanilla J
 * **Responsive UI & Theming:** Mobile-first layout using Bootstrap 5 grid system, complete with a functional Light/Dark mode toggle.
 * **Detailed Stats Modal:** Click on any Pokémon to view their official artwork, physical traits, and a visual breakdown of their base stats.
 
-## 🛠️ Built With
+## Built With
 
 * **HTML5 & CSS3:** Semantic markup and custom CSS variables for theming.
 * **Vanilla JavaScript (ES6+):** Utilizes native ES6 Modules, async/await, and the Fetch API. No front-end frameworks (like React or Vue) were used.
 * **Bootstrap 5:** For rapid UI component styling and responsive grid layouts.
 * **PokéAPI:** The RESTful API powering the Pokémon data.
 
-## 📁 Project Structure
+## Project Structure
 
 The application follows a modular architecture, separating logic by domain:
 
