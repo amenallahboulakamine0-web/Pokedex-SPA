@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="270" viewBox="0 0 640 270" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#98d4d7"/><stop offset="1" stop-color="#e4edbb"/></linearGradient>
+    <pattern id="blades" width="55" height="29" patternUnits="userSpaceOnUse"><path fill="#90bc81" d="M5 9h3v2h3V8h2v5H7v-2H5zm28 13h2v2h4v-3h2v5h-6v-2h-2z"/></pattern>
+    <g id="tree"><path fill="#487c72" d="M0 50v-4h5v-6h5v-5H7v-3h5v-6h5v-6h-3v-3h5v-6h4V4h3V0h4v8h4v6h3v7h4v5h-3v5h5v6h5v5h-3v3h6v5z"/><path fill="#63927a" d="M16 40h-4v-3h8v-6h-5v-3h7v-6h5v-7h4v9h-3v7h-5v6h-3v8h-7z"/></g>
+    <g id="cloud" fill="#e7efdc"><path d="M0 17h9v-5h8V7h18V2h15v5h12v8h16v6H0z"/></g>
+  </defs>
+  <rect width="640" height="270" fill="url(#sky)"/>
+  <use href="#cloud" x="35" y="12"/><use href="#cloud" x="190" y="45"/><use href="#cloud" x="335" y="11"/><use href="#cloud" x="530" y="34"/>
+  <path fill="#aed4b9" d="M0 95h26V83h30V71h29V57h23v8h20v13h19v12h17v6h33v-8h24V73h22V59h21V46h21v-9h16v14h17v11h21v15h27v9h30V75h20V63h20V48h22V37h11v9h19v16h19v12h22v11h26V72h14V60h24V46h10v13h16v14h30v14h15v13h42v58H0z"/>
+  <path fill="#83b5a2" d="M0 110h25V96h18V84h13v-9h12v10h15v11h25v12h45v-8h20V88h15v-9h13v9h17v13h25v8h53v-8h27V89h22V77h10v-9h12v13h16v10h19v15h35V93h16V81h15v-9h12v10h16v9h20v10h24v7h39V95h17V86h13v-7h11v10h20v9h18v7h20v41H0z"/>
+  <g><use href="#tree" x="0" y="81"/><use href="#tree" x="40" y="74"/><use href="#tree" x="73" y="88"/><use href="#tree" x="125" y="82"/><use href="#tree" x="169" y="86"/><use href="#tree" x="211" y="75"/><use href="#tree" x="251" y="87"/><use href="#tree" x="300" y="82"/><use href="#tree" x="341" y="78"/><use href="#tree" x="386" y="84"/><use href="#tree" x="448" y="77"/><use href="#tree" x="490" y="89"/><use href="#tree" x="545" y="70"/><use href="#tree" x="600" y="78"/></g>
+  <path fill="#8dbb75" d="M0 125h74v-4h97v4h118v-5h57v4h122v-6h98v4h74v148H0z"/>
+  <path fill="#accb84" d="M0 134h85v-4h97v5h108v-5h104v4h104v-6h142v142H0z"/>
+  <path fill="#c6d99b" d="M0 172h107v-6h100v-8h125v-6h123v-5h90v-4h95v127H0z"/>
+  <path fill="url(#blades)" d="M0 137h640v133H0z"/>
+  <g fill="#e7e1a3"><path d="M35 177h21v2H35zm242-29h18v2h-18zm225 68h24v3h-24zM30 245h38v3H30zm320-25h20v2h-20zm209-59h19v2h-19z"/></g>
+</svg>

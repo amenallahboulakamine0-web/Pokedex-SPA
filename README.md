@@ -1,36 +1,49 @@
-# Pokédex SPA & Team Builder
+# Pokédex · Équipe et arène
 
-A modern, responsive Single Page Application (SPA) built entirely with Vanilla JavaScript. This project consumes the [PokéAPI](https://pokeapi.co/) to display Pokémon data, offering advanced search capabilities, dynamic filtering, and a persistent team-building feature.
+[Ouvrir le Pokédex](https://amenallahboulakamine0-web.github.io/Pokedex-SPA/) · [Tester mon équipe](https://amenallahboulakamine0-web.github.io/Pokedex-SPA/#tester) · [Jouer un combat](https://amenallahboulakamine0-web.github.io/Pokedex-SPA/#battle)
 
-## Features
+Cherchez une espèce par son nom français, anglais ou son numéro. Sélectionnez jusqu’à six Pokémon, examinez leurs faiblesses et leurs capacités, puis jouez un combat au tour par tour. Un trio de départ est proposé aux nouveaux joueurs.
 
-* **Single Page Application (SPA):** Seamless navigation between the Pokédex and the Team views without page reloads using a custom hash-based router.
-* **Smart Search & Filtering:** Live search with debouncing for performance, plus dynamic type filtering.
-* **Team Builder:** Add up to 6 unique Pokémon to your team. Selections are persisted across sessions using `localStorage`.
-* **Performance Optimized:** * Implements in-memory API caching to minimize redundant network requests.
-  * Loading skeletons provide visual feedback during asynchronous fetching.
-* **Responsive UI & Theming:** Mobile-first layout using Bootstrap 5 grid system, complete with a functional Light/Dark mode toggle.
-* **Detailed Stats Modal:** Click on any Pokémon to view their official artwork, physical traits, and a visual breakdown of their base stats.
+Le catalogue local contient les 493 premières espèces et les membres de leurs familles d’évolution, soit 508 fiches. La sélection, le testeur, les sprites et les combats fonctionnent sans appel à une API distante. L’équipe reste dans le navigateur. Les sauvegardes des deux versions précédentes sont reconnues.
 
-## Built With
+## Exemple à essayer
 
-* **HTML5 & CSS3:** Semantic markup and custom CSS variables for theming.
-* **Vanilla JavaScript (ES6+):** Utilizes native ES6 Modules, async/await, and the Fetch API. No front-end frameworks (like React or Vue) were used.
-* **Bootstrap 5:** For rapid UI component styling and responsive grid layouts.
-* **PokéAPI:** The RESTful API powering the Pokémon data.
+1. Ajoutez Racaillou, puis Dracaufeu. Dans **Mon équipe**, placez Racaillou en tête.
+2. Dans **Testeur**, choisissez **Sol**. Racaillou est vulnérable et Dracaufeu est immunisé. L’onglet **Attaques** examine les capacités réellement équipées contre un type pur.
+3. Dans **Arène**, choisissez **Normal**. Sabelette ouvre le combat. Changez immédiatement pour Dracaufeu. Séisme le touche pour **0 PV**.
+4. Retournez dans l’équipe pour essayer un ordre ou un partenaire différent.
 
-## Project Structure
+## Organisation du code
 
-The application follows a modular architecture, separating logic by domain:
+| Pour modifier | Fichier |
+| --- | --- |
+| Les choix des IA Facile, Normal et Difficile | [js/ai.js](js/ai.js) |
+| Les dégâts, les PV et les capacités disponibles | [js/combat-rules.js](js/combat-rules.js) |
+| L’ordre du tour, les changements et les K.O. | [js/battle.js](js/battle.js) |
+| L’analyse défensive et la couverture offensive | [js/analysis.js](js/analysis.js) |
+| La lecture de la table des types, les espèces et leurs sprites | [js/data.js](js/data.js) |
+| Le format de sauvegarde et la compatibilité avec les anciennes équipes | [js/state.js](js/state.js) |
+| Les commandes du joueur et la navigation | [js/app.js](js/app.js) |
+| L’affichage du terrain et des PV | [js/battle-view.js](js/battle-view.js) |
 
-```text
-pokedex-spa/
-│── index.html
-│── css/
-│   └── style.css
-└── js/
-    ├── app.js       # App initialization and hash-based routing
-    ├── api.js       # Fetch logic, API endpoints, and data caching
-    ├── state.js     # Team management, validation, and localStorage
-    ├── ui.js        # DOM manipulation, skeleton loaders, and modal logic
-    └── utils.js     # Helper functions (debounce, string formatting)
+Chaque écran possède son module de présentation. Le testeur et le moteur appellent la même fonction `effectiveness`. L’adversaire décide avant la résolution du tour. Les trois niveaux utilisent le même effectif, les mêmes statistiques et les mêmes règles.
+
+## Lancer le projet
+
+À la racine du dépôt, lancez le serveur statique, puis ouvrez `http://localhost:8000`.
+
+```sh
+python -m http.server 8000
+```
+
+Les tests de régression utilisent Node.js 20 ou ultérieur et son module de test intégré. Aucune dépendance à installer.
+
+```sh
+npm test
+```
+
+## Données et crédits
+
+Les données de types, capacités et espèces proviennent de [PokéAPI](https://github.com/PokeAPI/pokeapi). Les sprites de face et de dos proviennent du [dépôt de sprites PokéAPI](https://github.com/PokeAPI/sprites). Les personnages Pokémon appartiennent à leurs ayants droit. La police Barlow Condensed est fournie sous [SIL Open Font License](assets/fonts/OFL.txt).
+
+Le script [build_catalog.py](scripts/build_catalog.py) indique les révisions sources et régénère les fichiers dans `js/catalog/`. Chaque sélection de capacités est disponible dans une même version des jeux, par montée de niveau jusqu’au niveau 50 ou par machine. L’arène utilise leurs types, puissances et catégories avec ses propres règles simplifiées. Consultez **Règles de l’arène** pour les PP, le recul de Lutte et les changements.
