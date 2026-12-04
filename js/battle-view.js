@@ -99,9 +99,10 @@ function commandPanel(game, benchOpen) {
       ${game.phase === 'action' ? '<button data-action="bench">Retour aux capacités</button>' : ''}`;
   }
   const attacks = legalMoves(member).map(m => moveButton(member, active(game.ai), m)).join('');
+  const canSwitch = game.player.team.some((_, index) => canSwitchTo(game.player, index));
   return `<h2 id="battle-prompt" tabindex="-1">Que doit faire ${member.species.fr} ?</h2>
     <div class="moves">${attacks}</div>
-    <button data-action="bench" ${living(game.player).length < 2 ? 'disabled' : ''}>Changer de Pokémon</button>`;
+    <button data-action="bench" ${canSwitch ? '' : 'disabled'}>Changer de Pokémon</button>`;
 }
 
 function currentBattle(game, benchOpen) {

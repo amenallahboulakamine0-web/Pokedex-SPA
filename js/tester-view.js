@@ -64,7 +64,7 @@ function testedParty(team) {
 }
 
 export function testerView() {
-  const title = head('Testeur d’équipe', 'Choisissez un type pour repérer qui peut encaisser le coup et avec quelle capacité riposter.');
+  const title = head('Testeur d’équipe', 'Choisissez un type pour voir qui peut encaisser le coup ou riposter. Comme dans l’arène, les talents sont désactivés.');
   const team = state.team;
   if (!team.length) return title + empty();
   const rows = analyseTeam(team);
