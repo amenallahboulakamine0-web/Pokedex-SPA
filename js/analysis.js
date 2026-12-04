@@ -1,9 +1,8 @@
 import { pokemon, typesFrench, effectiveness } from './data.js';
-
-export const multiplier = factor => '×' + String(factor).replace('.', ',');
+import { moveEffectiveness } from './combat-rules.js';
 
 function coverageMoves(member, defendingType) {
-  return member.moves.filter(move => !move.fallback && effectiveness(move.type, [defendingType]) > 1);
+  return member.moves.filter(move => moveEffectiveness(move, defendingType) > 1);
 }
 
 export function analyseTeam(team) {

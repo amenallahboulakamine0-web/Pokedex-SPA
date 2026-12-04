@@ -1,5 +1,5 @@
 import { byId } from './data.js';
-import { active, damage, fighter, legalMoves, living, matchup } from './combat-rules.js';
+import { active, canSwitchTo, damage, fighter, legalMoves, living, moveEffectiveness } from './combat-rules.js';
 import { chooseAiAction, difficultyNames, chooseReplacement } from './ai.js';
 
 // Match each slot by total base stats and diversify the opposing party.
@@ -30,10 +30,6 @@ export function startBattle(team, difficulty, opponents = opponentsFor(team)) {
     lastSwitch: -Infinity, log: [`Le duel commence ! ${team[0].fr} affronte ${opponents[0].fr}.`], lastEvents: []};
 }
 
-function canSwitch(side, index) {
-  return Number.isInteger(index) && index !== side.index && side.team[index]?.hp > 0;
-}
-
 function attack(side, other, action, events) {
   const actor = active(side);
   const target = active(other);
@@ -41,7 +37,7 @@ function attack(side, other, action, events) {
   const move = legalMoves(actor).find(m => m.id === action.id);
   if (!move) return;
   if (!move.fallback) actor.pp[move.id]--;
-  const factor = matchup(move, target.species);
+  const factor = moveEffectiveness(move, target.species.types);
   const lost = Math.min(target.hp, damage(actor, move, target));
   target.hp -= lost;
   let effect = '';
@@ -75,7 +71,7 @@ function settle(game, events) {
 export function playTurn(game, playerAction, random = Math.random) {
   if (game.phase === 'end') return false;
   const isSwitch = playerAction.kind === 'switch';
-  if (isSwitch && !canSwitch(game.player, playerAction.index)) return false;
+  if (isSwitch && !canSwitchTo(game.player, playerAction.index)) return false;
   if (game.phase === 'replace') {
     if (!isSwitch) return false;
     game.player.index = playerAction.index;

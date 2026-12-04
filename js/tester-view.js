@@ -1,10 +1,10 @@
 import { typesFrench } from './data.js';
 import { state, teamLimit } from './state.js';
-import { analyseTeam, multiplier, suggestMember } from './analysis.js';
-import { badges, sprite, head, empty } from './ui.js';
+import { analyseTeam, suggestMember } from './analysis.js';
+import { badges, sprite, head, empty, formatMultiplier } from './ui.js';
 
 export const tester = {tab: 'defense', type: ''};
-const memberNames = group => group.map(({member, rate}) => `${member.fr} (${multiplier(rate)})`).join(', ') || '—';
+const memberNames = group => group.map(({member, rate}) => `${member.fr} (${formatMultiplier(rate)})`).join(', ') || '—';
 const moveNames = group => group.map(({member, move}) => `${member.fr} · ${move.name}`).join(', ') || '—';
 const safeCount = row => row.resist.length + row.immune.length;
 

@@ -3,6 +3,7 @@ import { spriteUrl, typesFrench } from './data.js';
 export const number = id => '#' + String(id).padStart(3, '0');
 export const badge = type => `<span class="type type-${type}">${typesFrench[type]}</span>`;
 export const badges = types => types.map(badge).join('');
+export const formatMultiplier = factor => '×' + String(factor).replace('.', ',');
 
 export function sprite(member, classes = '', back = false) {
   return `<img class="sprite ${classes}" src="${spriteUrl(member.id, back)}" alt="" draggable="false">`;

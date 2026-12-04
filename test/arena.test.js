@@ -46,6 +46,30 @@ test('Ground in the tester agrees with an actual Normal battle turn after a swit
   assert.match(game.lastEvents.join(' '), /Séisme sur Dracaufeu \(0 PV\)\. Aucun effet/);
 });
 
+test('all three levels resolve the same Earthquake against immune and neutral switch-ins', () => {
+  const neutralDamage = [];
+  for (const difficulty of ['easy', 'normal', 'hard']) {
+    const game = startBattle(party(74, 6, 7), difficulty, party(27, 21, 19));
+    // Sabelette is the last opponent standing, with PP only for Séisme.
+    for (const reserve of game.ai.team.slice(1)) reserve.hp = 0;
+    const sandshrew = active(game.ai);
+    for (const move of sandshrew.species.moves) {
+      if (move.id !== 'earthquake') sandshrew.pp[move.id] = 0;
+    }
+    assert.deepEqual(legalMoves(sandshrew).map(move => move.id), ['earthquake']);
+
+    const [, charizard, squirtle] = game.player.team;
+    assert.ok(playTurn(game, {kind: 'switch', index: 1}));
+    assert.equal(charizard.hp, charizard.maxHp);
+    assert.ok(playTurn(game, {kind: 'switch', index: 2}));
+    neutralDamage.push(squirtle.maxHp - squirtle.hp);
+  }
+  const [easy, normal, hard] = neutralDamage;
+  assert.ok(easy > 0);
+  assert.equal(normal, easy);
+  assert.equal(hard, easy);
+});
+
 test('offensive coverage names real equipped moves and excludes typeless Lutte', () => {
   const team = party(81, 6, 25);
   const report = analyseTeam(team);

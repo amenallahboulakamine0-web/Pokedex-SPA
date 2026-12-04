@@ -26,7 +26,9 @@ Le catalogue local contient les 493 premières espèces et les membres de leurs 
 | Les commandes du joueur et la navigation | [js/app.js](js/app.js) |
 | L’affichage du terrain et des PV | [js/battle-view.js](js/battle-view.js) |
 
-Chaque écran possède son module de présentation. Le testeur et le moteur appellent la même fonction `effectiveness`. L’adversaire décide avant la résolution du tour. Les trois niveaux utilisent le même effectif, les mêmes statistiques et les mêmes règles.
+Le testeur défensif et les combats lisent les deux types de la cible avec `effectiveness`. Pour une capacité précise, le testeur offensif, l’IA et le calcul des dégâts utilisent `moveEffectiveness`, qui applique cette même table et traite Lutte comme une attaque sans type.
+
+L’IA choisit une action avant la résolution du tour. Les trois niveaux utilisent le même effectif, les mêmes statistiques et les mêmes règles. Le moteur résout l’action, puis `battle-view.js` affiche les PV et le journal qui en résultent.
 
 ## Lancer le projet
 

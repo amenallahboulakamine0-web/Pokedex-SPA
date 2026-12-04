@@ -4,8 +4,13 @@ export const PP = 5;
 export const living = side => side.team.filter(member => member.hp > 0);
 export const active = side => side.team[side.index];
 
-export function matchup(move, opponent) {
-  return move.fallback ? 1 : effectiveness(move.type, opponent.types);
+export function canSwitchTo(side, index) {
+  return Number.isInteger(index) && index !== side.index && side.team[index]?.hp > 0;
+}
+
+export function moveEffectiveness(move, defendingTypes) {
+  // Lutte is typeless in the arena, including when the tester evaluates coverage.
+  return move.fallback ? 1 : effectiveness(move.type, defendingTypes);
 }
 
 export function fighter(species) {
@@ -22,7 +27,7 @@ export function legalMoves(member) {
 // Level 50, zero training bonuses, fixed damage rolls. Both sides use this
 // function for actual damage; the hard AI also uses it to forecast its options.
 export function damage(attacker, move, defender) {
-  const factor = matchup(move, defender.species);
+  const factor = moveEffectiveness(move, defender.species.types);
   if (factor === 0) return 0;
   const physical = move.category === 'physical';
   const attack = attacker.species.stats[physical ? 'attack' : 'spAttack'] + 5;

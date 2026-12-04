@@ -1,9 +1,8 @@
 import { typesFrench } from './data.js';
 import { difficultyNames } from './ai.js';
-import { active, legalMoves, living, matchup, PP } from './combat-rules.js';
+import { active, canSwitchTo, legalMoves, living, moveEffectiveness, PP } from './combat-rules.js';
 import { opponentsFor } from './battle.js';
-import { multiplier } from './analysis.js';
-import { empty, head, sprite } from './ui.js';
+import { empty, formatMultiplier, head, sprite } from './ui.js';
 
 const strategies = {
   easy: 'L’adversaire tire une capacité disponible au hasard.',
@@ -66,20 +65,21 @@ function lobby(team, selectedDifficulty) {
 }
 
 function moveButton(member, target, move) {
-  const effect = matchup(move, target.species);
-  const power = move.fallback ? 'Sans type' : typesFrench[move.type];
+  const effect = moveEffectiveness(move, target.species.types);
+  const typeLabel = move.fallback ? 'Sans type' : typesFrench[move.type];
   const pp = move.fallback ? '∞' : `${member.pp[move.id]}/${PP}`;
   return `<button class="move-button" data-action="move" data-move="${move.id}">
-    <strong>${move.name}</strong><span>${power} · Puiss. ${move.power} · ${pp} PP</span>
-    <small>${effect === 0 ? 'Sans effet' : `Efficacité ${multiplier(effect)}`}</small></button>`;
+    <strong>${move.name}</strong><span>${typeLabel} · Puiss. ${move.power} · ${pp} PP</span>
+    <small>${effect === 0 ? 'Sans effet' : `Efficacité ${formatMultiplier(effect)}`}</small></button>`;
 }
 
 function switchButtons(side) {
-  return side.team.map((p, index) => {
-    const current = index === side.index;
-    const label = current ? 'En jeu' : !p.hp ? 'K.O.' : `${p.hp}/${p.maxHp} PV`;
-    return `<button class="bench-button" data-action="switch" data-index="${index}" ${current || !p.hp ? 'disabled' : ''}>
-      ${sprite(p.species)}<span><strong>${p.species.fr}</strong><small>${label}</small></span></button>`;
+  return side.team.map((member, index) => {
+    let label = `${member.hp}/${member.maxHp} PV`;
+    if (index === side.index) label = 'En jeu';
+    else if (member.hp === 0) label = 'K.O.';
+    return `<button class="bench-button" data-action="switch" data-index="${index}" ${canSwitchTo(side, index) ? '' : 'disabled'}>
+      ${sprite(member.species)}<span><strong>${member.species.fr}</strong><small>${label}</small></span></button>`;
   }).join('');
 }
 
