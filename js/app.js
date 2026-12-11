@@ -5,7 +5,8 @@ import { teamView } from './party-view.js';
 import { tester, testerView } from './tester-view.js';
 import { showDetails } from './detail-view.js';
 import { startBattle, playTurn } from './battle.js';
-import { battleView } from './battle-view.js';
+import { battleView, finishTurn } from './battle-view.js';
+import { playBattleEvents } from './battle-animation.js';
 
 const main = document.querySelector('#app-view');
 const dialog = document.querySelector('#statsModal');
@@ -16,6 +17,7 @@ let game = null;
 let difficulty = 'normal';
 let benchOpen = false;
 let feedbackTimer;
+let playback = null;
 
 function announce(message) {
   feedback.textContent = message;
@@ -24,6 +26,8 @@ function announce(message) {
 }
 
 function renderPage() {
+  playback?.abort();
+  playback = null;
   document.querySelector('#team-count').textContent = `${state.team.length}/${teamLimit}`;
   document.querySelectorAll('nav [data-page]').forEach(link => {
     if (link.dataset.page === page) link.setAttribute('aria-current', 'page');
@@ -41,7 +45,7 @@ function renderPage() {
   } else {
     main.innerHTML = battleView(state.team, game, difficulty, benchOpen);
   }
-  document.title = main.querySelector('h1').textContent + ' · Pokédex';
+  document.title = main.querySelector('h1').textContent + ' · Pokédex Arena';
 }
 
 function route(event) {
@@ -86,8 +90,9 @@ function updateRoster(action, member) {
   }
 }
 
-function handleBattle(button) {
+async function handleBattle(button) {
   const action = button.dataset.action;
+  if (playback && action !== 'lobby') return;
   if (action === 'start') {
     game = startBattle(state.team, difficulty);
   } else if (action === 'lobby') {
@@ -101,6 +106,19 @@ function handleBattle(button) {
     const order = action === 'switch' ? {kind:'switch', index:Number(button.dataset.index)} :
       {kind:'move', id:button.dataset.move};
     if (!game || !playTurn(game, order)) return;
+    playback = new AbortController();
+    const {signal} = playback;
+    const controlsHadFocus = main.querySelector('.commands').contains(document.activeElement);
+    await playBattleEvents(main, game.history.at(-1).events, signal);
+    if (signal.aborted) return;
+    // Leave keyboard focus alone if the player moved into the journal during playback.
+    const focusCommands = controlsHadFocus && (document.activeElement === document.body ||
+      main.querySelector('.commands').contains(document.activeElement));
+    playback = null;
+    benchOpen = false;
+    finishTurn(main, game);
+    if (focusCommands) main.querySelector('#battle-prompt')?.focus({preventScroll: true});
+    return;
   }
   benchOpen = false;
   renderPage();

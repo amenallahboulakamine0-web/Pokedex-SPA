@@ -140,7 +140,7 @@ def build(csv_dir, sprite_dir):
             if row['accuracy'] and int(row['accuracy']) < 75:
                 continue
         moves[mid] = {'id': row['identifier'], 'name': move_names[mid], 'type': types[int(row['type_id'])],
-                      'power': int(row['power']), 'pp': int(row['pp']),
+                      'power': int(row['power']), 'accuracy': int(row['accuracy'] or 100), 'pp': int(row['pp']),
                       'category': 'physical' if row['damage_class_id'] == '2' else 'special'}
     moves[STRUGGLE]['fallback'] = True
     learned = load_sets(rows('pokemon_moves'), default_ids, moves.keys() - {STRUGGLE})

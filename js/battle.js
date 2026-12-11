@@ -26,29 +26,47 @@ export function opponentsFor(team) {
 export function startBattle(team, difficulty, opponents = opponentsFor(team)) {
   if (!team.length || !opponents.length || !Object.hasOwn(difficultyNames, difficulty)) throw Error('Combat invalide');
   const side = members => ({team: members.map(fighter), index: 0});
-  return {player: side(team), ai: side(opponents), difficulty, turn: 1, phase: 'action', winner: null,
-    lastSwitch: -Infinity, log: [`Le duel commence ! ${team[0].fr} affronte ${opponents[0].fr}.`], lastEvents: []};
+  return {
+    player: side(team), ai: side(opponents), difficulty, turn: 1, phase: 'action',
+    winner: null, lastSwitch: -Infinity, history: []
+  };
 }
 
-function attack(side, other, action, events) {
-  const actor = active(side);
-  const target = active(other);
-  if (!actor.hp || !target.hp) return;
-  const move = legalMoves(actor).find(m => m.id === action.id);
-  if (!move) return;
-  if (!move.fallback) actor.pp[move.id]--;
-  const factor = moveEffectiveness(move, target.species.types);
-  const lost = Math.min(target.hp, damage(actor, move, target));
-  target.hp -= lost;
-  let effect = '';
-  if (factor === 0) effect = ' Aucun effet.';
-  else if (factor > 1) effect = ' Super efficace !';
-  else if (factor < 1) effect = ' Peu efficace.';
-  events.push(`${actor.species.fr} utilise ${move.name} sur ${target.species.fr} (${lost ? '−' + lost : '0'} PV).${effect}`);
-  if (!target.hp) events.push(`${target.species.fr} est K.O. !`);
+// A later attack can change the same fighter again. Keep the HP at this exact
+// point in the turn for the journal and the arena replay.
+export function fieldState(side) {
+  const {species, hp, maxHp} = active(side);
+  return {species, hp, maxHp, remaining: living(side).length, total: side.team.length};
+}
+
+function sendOut(game, side, index, events) {
+  game[side].index = index;
+  events.push({kind: 'switch', side, fighter: fieldState(game[side])});
+}
+
+function attack(game, {side, target, action}, events, random) {
+  const attacker = active(game[side]);
+  const defender = active(game[target]);
+  if (!attacker.hp || !defender.hp) return;
+  const move = legalMoves(attacker).find(move => move.id === action.id);
+  if (!move.fallback) attacker.pp[move.id]--;
+
+  const factor = moveEffectiveness(move, defender.species.types);
+  let outcome = 'hit';
+  if (factor === 0) outcome = 'immune';
+  else if (move.accuracy < 100 && random() * 100 >= move.accuracy) outcome = 'miss';
+
+  const lost = outcome === 'hit' ? Math.min(defender.hp, damage(attacker, move, defender)) : 0;
+  defender.hp -= lost;
+  events.push({
+    kind: 'attack', side, target, attacker: attacker.species, move, outcome, factor, lost,
+    fighter: fieldState(game[target])
+  });
+
   if (move.fallback) {
-    actor.hp = Math.max(0, actor.hp - Math.max(1, Math.floor(actor.maxHp / 4)));
-    events.push(`${actor.species.fr} subit le recul de Lutte.${actor.hp ? '' : ' K.O. !'}`);
+    const recoil = Math.min(attacker.hp, Math.max(1, Math.floor(attacker.maxHp / 4)));
+    attacker.hp -= recoil;
+    events.push({kind: 'recoil', side, lost: recoil, fighter: fieldState(game[side])});
   }
 }
 
@@ -61,8 +79,7 @@ function settle(game, events) {
   } else {
     if (!active(game.ai).hp) {
       const replacement = chooseReplacement(game);
-      game.ai.index = game.ai.team.indexOf(replacement);
-      events.push(`L’adversaire envoie ${replacement.species.fr}.`);
+      sendOut(game, 'ai', game.ai.team.indexOf(replacement), events);
     }
     game.phase = active(game.player).hp ? 'action' : 'replace';
   }
@@ -70,38 +87,36 @@ function settle(game, events) {
 
 export function playTurn(game, playerAction, random = Math.random) {
   if (game.phase === 'end') return false;
+  const events = [];
   const isSwitch = playerAction.kind === 'switch';
   if (isSwitch && !canSwitchTo(game.player, playerAction.index)) return false;
   if (game.phase === 'replace') {
     if (!isSwitch) return false;
-    game.player.index = playerAction.index;
+    sendOut(game, 'player', playerAction.index, events);
     game.phase = 'action';
-    game.lastEvents = [`À toi, ${active(game.player).species.fr} !`];
-    game.log.push(...game.lastEvents);
+    game.history.push({turn: null, events});
     return true;
   }
   if (!isSwitch && (playerAction.kind !== 'move' ||
-      !legalMoves(active(game.player)).some(m => m.id === playerAction.id))) return false;
-  const aiAction = chooseAiAction(game, random); // Decide against the visible field before resolving either action.
-  const events = [];
-  const actors = [
-    {side: game.player, other: game.ai, action: playerAction, label: 'Vous envoyez'},
-    {side: game.ai, other: game.player, action: aiAction, label: 'L’adversaire envoie'}
+      !legalMoves(active(game.player)).some(move => move.id === playerAction.id))) return false;
+
+  // Both orders are chosen against the same field, before any switches or hits.
+  const orders = [
+    {side: 'player', target: 'ai', action: playerAction},
+    {side: 'ai', target: 'player', action: chooseAiAction(game, random)}
   ];
-  for (const {side, action, label} of actors.filter(a => a.action.kind === 'switch')) {
-    side.index = action.index;
-    if (side === game.ai) game.lastSwitch = game.turn;
-    events.push(`${label} ${active(side).species.fr}.`);
+  for (const {side, action} of orders.filter(order => order.action.kind === 'switch')) {
+    sendOut(game, side, action.index, events);
+    if (side === 'ai') game.lastSwitch = game.turn;
   }
-  const attacks = actors.filter(a => a.action.kind === 'move');
+  const attacks = orders.filter(order => order.action.kind === 'move');
   if (attacks.length === 2) {
     const pace = active(game.player).species.stats.speed - active(game.ai).species.stats.speed;
     if (pace < 0 || (pace === 0 && random() < 0.5)) attacks.reverse();
   }
-  for (const {side, other, action} of attacks) attack(side, other, action, events);
+  for (const order of attacks) attack(game, order, events, random);
   settle(game, events);
-  game.lastEvents = events;
-  game.log.push(`Tour ${game.turn} · ${events.join(' ')}`);
+  game.history.push({turn: game.turn, events});
   game.turn++;
   return true;
 }

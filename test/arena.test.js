@@ -43,7 +43,13 @@ test('Ground in the tester agrees with an actual Normal battle turn after a swit
   assert.ok(playTurn(game, {kind: 'switch', index: 1}));
   assert.equal(active(game.player), incoming);
   assert.equal(incoming.hp, before);
-  assert.match(game.lastEvents.join(' '), /Séisme sur Dracaufeu \(0 PV\)\. Aucun effet/);
+  const [sendOut, attack] = game.history.at(-1).events;
+  assert.equal(sendOut.kind, 'switch');
+  assert.equal(attack.move.id, 'earthquake');
+  assert.equal(attack.fighter.species, incoming.species);
+  assert.equal(attack.outcome, 'immune');
+  assert.equal(attack.lost, 0);
+  assert.equal(attack.fighter.hp, before);
 });
 
 test('all three levels resolve the same Earthquake against immune and neutral switch-ins', () => {
@@ -134,4 +140,44 @@ test('spent moves give way to typeless Struggle with recoil, including a final d
   foe.hp = 1;
   assert.ok(playTurn(game, {kind:'move', id:'struggle'}));
   assert.equal(game.winner, 'draw');
+});
+
+test('a move’s accuracy controls both sides; a miss spends PP and leaves HP intact', () => {
+  for (const side of ['ai', 'player']) {
+    for (const [roll, outcome] of [[0.749, 'hit'], [0.75, 'miss']]) {
+      const pikachu = party(25);
+      const target = party(143);
+      const game = side === 'player' ? startBattle(pikachu, 'easy', target) : startBattle(target, 'easy', pikachu);
+      const actor = active(game[side]);
+      for (const move of actor.species.moves) {
+        if (move.id !== 'slam') actor.pp[move.id] = 0;
+      }
+      const defender = active(side === 'player' ? game.ai : game.player);
+      const before = defender.hp;
+      const playerMove = side === 'player' ? 'slam' : legalMoves(defender)[0].id;
+      assert.ok(playTurn(game, {kind: 'move', id: playerMove}, () => roll));
+      const event = game.history[0].events.find(event => event.kind === 'attack' && event.side === side);
+      assert.equal(event.outcome, outcome);
+      assert.equal(event.move.accuracy, 75);
+      assert.equal(actor.pp.slam, 4);
+      assert.equal(event.fighter.hp, before - event.lost);
+      assert.equal(defender.hp, event.fighter.hp);
+      assert.equal(event.lost > 0, outcome === 'hit');
+    }
+  }
+});
+
+test('the replay keeps the KO and the replacement as two separate field states', () => {
+  const game = startBattle(party(25), 'normal', party(7, 9));
+  active(game.ai).hp = 1;
+  assert.ok(playTurn(game, {kind: 'move', id: 'thunderbolt'}));
+  const [hit, replacement] = game.history[0].events;
+  assert.equal(hit.outcome, 'hit');
+  assert.equal(hit.fighter.hp, 0);
+  assert.equal(hit.fighter.remaining, 1);
+  assert.equal(hit.fighter.species.id, 7);
+  assert.equal(replacement.kind, 'switch');
+  assert.equal(replacement.fighter.species.id, 9);
+  active(game.ai).hp = 1;
+  assert.equal(replacement.fighter.hp, replacement.fighter.maxHp);
 });

@@ -7,7 +7,7 @@ const attackWith = move => ({kind: 'move', id: move.id});
 function strongestAttack(attacker, defender) {
   let best = null;
   for (const move of legalMoves(attacker)) {
-    const expectedDamage = damage(attacker, move, defender);
+    const expectedDamage = damage(attacker, move, defender) * move.accuracy / 100;
     if (!best || expectedDamage > best.damage) best = {move, damage: expectedDamage};
   }
   return best;
