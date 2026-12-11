@@ -1,5 +1,5 @@
 import { byId } from './data.js';
-import { state, teamLimit, listenToTeam } from './state.js';
+import { state, teamLimit, savePlayer, creditBattle, listenToPlayer } from './state.js';
 import { dex, homeView, paintDex, selectInDex } from './dex-view.js';
 import { teamView } from './party-view.js';
 import { tester, testerView } from './tester-view.js';
@@ -7,6 +7,8 @@ import { showDetails } from './detail-view.js';
 import { startBattle, playTurn } from './battle.js';
 import { battleView, finishTurn } from './battle-view.js';
 import { playBattleEvents } from './battle-animation.js';
+import { packsView, loadCardArtwork } from './pack-view.js';
+import { packAction, rosterAction } from './pack-controls.js';
 
 const main = document.querySelector('#app-view');
 const dialog = document.querySelector('#statsModal');
@@ -38,6 +40,9 @@ function renderPage() {
     main.querySelector('#searchInput').value = dex.query;
     main.querySelector('#typeFilter').value = dex.type;
     paintDex();
+  } else if (page === 'boosters') {
+    main.innerHTML = packsView();
+    loadCardArtwork(main);
   } else if (page === 'team') {
     main.innerHTML = teamView();
   } else if (page === 'tester') {
@@ -50,7 +55,11 @@ function renderPage() {
 
 function route(event) {
   const [name, id] = location.hash.slice(1).split('/');
-  page = ['team','tester','battle'].includes(name) ? name : 'home';
+  const firstVisit = !name && (state.player.pack || (!state.team.length && !state.player.opened));
+  page = firstVisit ? 'boosters' : ['team','tester','battle','boosters'].includes(name) ? name : 'home';
+  if (dex.owned !== (name === 'collection')) dex.page = 0;
+  dex.owned = name === 'collection';
+  document.querySelector('#replaceDialog').close();
   if (name === 'dex' && byId.has(Number(id))) selectInDex(byId.get(Number(id)));
   if (dialog.open) dialog.close();
   renderPage();
@@ -60,33 +69,13 @@ function route(event) {
   }
 }
 
-function teamChanged(message) {
-  game = null;
-  benchOpen = false;
-  const saved = state.persist();
-  renderPage();
-  announce(saved ? message : message + ' Le stockage est indisponible sur ce navigateur.');
-}
-
-function updateRoster(action, member) {
-  switch (action) {
-    case 'starter':
-      if (state.team.length) return;
-      [1, 4, 7].forEach(id => state.add(byId.get(id)));
-      teamChanged('Bulbizarre, Salamèche et Carapuce rejoignent votre équipe.');
-      break;
-    case 'add':
-      if (state.add(member)) teamChanged(member.fr + ' rejoint votre équipe.');
-      break;
-    case 'remove':
-      state.remove(member.id);
-      teamChanged(member.fr + ' quitte votre équipe.');
-      break;
-    case 'lead':
-      state.remove(member.id);
-      state.team.unshift(member);
-      teamChanged(member.fr + ' passe en tête.');
-      break;
+async function saveBattleReward(battle) {
+  battle.reward = 'saving';
+  try {
+    await creditBattle(battle.receipt);
+    battle.reward = 'saved';
+  } catch {
+    battle.reward = 'error';
   }
 }
 
@@ -95,6 +84,10 @@ async function handleBattle(button) {
   if (playback && action !== 'lobby') return;
   if (action === 'start') {
     game = startBattle(state.team, difficulty);
+    game.receipt = crypto.randomUUID();
+  } else if (action === 'retry-reward') {
+    if (game?.phase !== 'end' || game.reward !== 'error') return;
+    await saveBattleReward(game);
   } else if (action === 'lobby') {
     game = null;
   } else if (action === 'bench') {
@@ -109,7 +102,9 @@ async function handleBattle(button) {
     playback = new AbortController();
     const {signal} = playback;
     const controlsHadFocus = main.querySelector('.commands').contains(document.activeElement);
-    await playBattleEvents(main, game.history.at(-1).events, signal);
+    // Start the reward transaction immediately, even if the player leaves during the final animation.
+    const reward = game.phase === 'end' ? saveBattleReward(game) : null;
+    await Promise.all([playBattleEvents(main, game.history.at(-1).events, signal), reward]);
     if (signal.aborted) return;
     // Leave keyboard focus alone if the player moved into the journal during playback.
     const focusCommands = controlsHadFocus && (document.activeElement === document.body ||
@@ -141,14 +136,40 @@ function handleDex(action, member) {
   else main.querySelector('.dex-row')?.focus({preventScroll:true});
 }
 
-document.addEventListener('click', event => {
+let savingPack = false;
+document.addEventListener('click', async event => {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const action = button.dataset.action;
   const member = byId.get(Number(button.dataset.id));
   if (action === 'find') return main.querySelector('#searchInput').focus();
   if (action === 'detail' || action === 'evolution') return showDetails(member);
-  if (['add','remove','lead','starter'].includes(action)) return updateRoster(action, member);
+  if (['add','remove','lead','replace'].includes(action)) {
+    try {
+      const result = await rosterAction(button);
+      if (!result) return;
+      if (result.changed) { game = null; benchOpen = false; }
+      renderPage();
+      announce(result.message);
+      if (page === 'boosters') main.querySelector('#reveal-title')?.focus({preventScroll:true});
+    } catch { announce('Impossible d’enregistrer l’équipe. Réessayez sur ce navigateur.'); }
+    return;
+  }
+  if (['open-pack','next-card','skip-cards','finish-pack'].includes(action)) {
+    if (savingPack) return;
+    savingPack = true;
+    try {
+      await packAction(button);
+      if (page === 'boosters') {
+        renderPage();
+        main.querySelector('#reveal-title, .tear-target, .pack-copy a.button')?.focus({preventScroll:true});
+        const stage = main.querySelector('.reveal-stage, .pack-results, .pack-shop');
+        if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView({block: 'start'});
+      }
+    } catch { announce('Sauvegarde impossible. Réessayez pour reprendre votre booster.'); }
+    finally { savingPack = false; }
+    return;
+  }
   if (['select','next','prev','clear'].includes(action)) return handleDex(action, member);
   if (['offense','defense'].includes(action)) {
     tester.tab = action;
@@ -195,10 +216,17 @@ themeToggle.addEventListener('click', () => {
 
 document.querySelector('#closeStats').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-listenToTeam(() => { game = null; benchOpen = false; renderPage(); });
+
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   main.focus();
+});
+try { await savePlayer(); }
+catch { announce('Le stockage est indisponible. Autorisez-le pour enregistrer vos boosters.'); }
+listenToPlayer(before => {
+  const rosterChanged = before.team.join(',') !== state.player.team.join(',');
+  if (rosterChanged) { game = null; benchOpen = false; }
+  if (rosterChanged || page !== 'battle') renderPage();
 });
 window.addEventListener('hashchange', route);
 route();

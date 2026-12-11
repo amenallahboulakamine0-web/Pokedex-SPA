@@ -56,3 +56,8 @@ export function spriteUrl(id, back = false) {
   const pair = spritePairs[id];
   return pair ? 'data:image/webp;base64,' + pair[back ? 1 : 0] : '';
 }
+
+export function artworkUrl(id) {
+  const revision = '973dceb6126d0baa641c5ffd54d2537db938d95c';
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/${revision}/sprites/pokemon/other/official-artwork/${id}.png`;
+}

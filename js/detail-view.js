@@ -1,5 +1,6 @@
-import { byId } from './data.js';
-import { number, badge, badges, sprite } from './ui.js';
+import { state } from './state.js';
+import { artworkUrl, byId } from './data.js';
+import { number, badge, badges, sprite, ownershipLabel } from './ui.js';
 
 const statNames = {
   hp: 'PV', attack: 'Attaque', defense: 'Défense',
@@ -34,12 +35,12 @@ export function showDetails(member) {
     <span>Puissance ${move.power}</span></li>`);
 
   document.querySelector('#modalBody').innerHTML = `
-    <span class="eyebrow">FICHE ${number(member.id)}</span><h2 id="modalTitle">${member.fr}</h2>
+    <span class="eyebrow">FICHE ${number(member.id)} · ${ownershipLabel(state.player.copies[member.id])}</span><h2 id="modalTitle">${member.fr}</h2>
     <div class="detail-portrait">${sprite(member)}
       <div><div class="badges">${badges(member.types)}</div>
         <p>${member.height.toLocaleString('fr-FR')} m · ${member.weight.toLocaleString('fr-FR')} kg</p>
         <p><strong>Talents</strong><br>${member.abilities.join(' · ')}</p>
-        <a href="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${member.id}.png"
+        <a href="${artworkUrl(member.id)}"
           target="_blank" rel="noopener noreferrer">Voir l’illustration officielle</a>
       </div>
     </div>

@@ -74,6 +74,7 @@ function lobby(team, selectedDifficulty) {
     </div>
     <div class="plate preflight">
       <fieldset><legend>Choisir la difficulté</legend>${options}</fieldset>
+      <p>Chaque combat terminé rapporte un booster Arène.</p>
       <button class="red" data-action="start">Commencer le combat</button>
       <a href="#team">Revoir mon équipe</a>
     </div></div>`;
@@ -102,9 +103,12 @@ function commandPanel(game, benchOpen) {
   const member = active(game.player);
   if (game.phase === 'end') {
     const titles = {player:'Victoire !', ai:'Défaite', draw:'Match nul'};
+    const turns = game.turn - 1;
     return `<div class="battle-result"><h2 id="battle-prompt" tabindex="-1">${titles[game.winner]}</h2>
-      <p>${game.turn - 1} tours disputés contre l’IA ${difficultyNames[game.difficulty]}.</p>
-      <div class="actions"><button class="red" data-action="lobby">Rejouer</button>
+      <p>${turns} ${turns === 1 ? 'tour disputé' : 'tours disputés'} contre l’IA ${difficultyNames[game.difficulty]}.</p>
+      ${game.reward === 'saved' ? '<p class="pack-bonus">Booster Arène gagné !</p><a class="button red" href="#boosters">Voir mes boosters</a>' :
+        game.reward === 'error' ? '<p>Le booster n’a pas pu être enregistré.</p><button data-action="retry-reward">Réessayer la sauvegarde</button>' : '<p>Enregistrement du booster.</p>'}
+      <div class="actions"><button data-action="lobby">Rejouer</button>
       <a class="button" href="#team">Ajuster mon équipe</a></div></div>`;
   }
   if (game.phase === 'replace' || benchOpen) {

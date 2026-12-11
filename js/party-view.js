@@ -4,7 +4,7 @@ import { number, badges, sprite, head, empty } from './ui.js';
 function partySlot(member, index) {
   const position = String(index + 1).padStart(2, '0');
   if (!member) {
-    return `<a href="#home" class="party-slot vacant"><b>${position}</b><span>+ Ajouter un Pokémon</span></a>`;
+    return `<a href="#collection" class="party-slot vacant"><b>${position}</b><span>+ Ajouter un Pokémon</span></a>`;
   }
   const leadButton = index > 0 ?
     `<button data-action="lead" data-id="${member.id}">Placer en tête</button>` : '';
@@ -30,7 +30,7 @@ export function teamView() {
 
   const slots = Array.from({length: teamLimit}, (_, index) => partySlot(state.team[index], index));
   return title + `<div class="team-tools">
-    <a href="#home">Modifier la sélection</a>
+    <a href="#collection">Modifier la sélection</a>
     <div class="actions">
       <a class="button" href="#tester">Tester mon équipe</a>
       <a class="button red" href="#battle">Entrer dans l’arène</a>
